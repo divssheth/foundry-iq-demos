@@ -66,14 +66,18 @@ def chat_complete(
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-    response = requests.post(
-        f"{ai_services_endpoint}/openai/deployments/{deployment}/chat/completions?api-version=2024-10-21",
-        headers={"Authorization": f"Bearer {token}"},
-        json=payload,
-        timeout=120,
-    )
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    for attempt in range(3):
+        response = requests.post(
+            f"{ai_services_endpoint}/openai/deployments/{deployment}/chat/completions?api-version=2024-10-21",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+            timeout=120,
+        )
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(2 * (attempt + 1))
+            continue
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"]
 
 
 def write_answer(
