@@ -9,7 +9,7 @@ A demo repo showcasing **Foundry IQ**, the managed knowledge layer in Azure AI S
 | Track | Folder | What you learn | Dataset |
 |---|---|---|---|
 | **Getting started** | [getting-started/](getting-started/) | Knowledge sources, knowledge bases, agentic retrieval, Foundry Agent integration via MCP | NASA Earth at Night + Microsoft Learn |
-| **Advanced retrieval** | [advanced-retrieval/](advanced-retrieval/) | Microsoft Retriever 1, topic graphs, entity graphs | Wikipedia space exploration corpus |
+| **Advanced retrieval** | [advanced-retrieval/](advanced-retrieval/) | Microsoft Retriever 1, topic graphs, entity graphs, and stacking them behind Foundry agents | Wikipedia space exploration corpus |
 | **Security** | [security/](security/) | Microsoft Purview sensitivity labels, enforced at query time | Sample Word documents |
 
 Start with **Getting started**. The other two tracks are independent of each other. Each track's notebooks are meant to be run in the order listed below.
@@ -31,13 +31,18 @@ This track deliberately combines two *unrelated* sources, NASA Earth at Night (i
 | 2 | [microsoft-retriever-1.ipynb](advanced-retrieval/microsoft-retriever-1.ipynb) | **Complete answers to multi-part questions** without an external planning model: a fact-checklist scoreboard of hybrid search vs Retriever 1 vs `auto` vs `medium`, with latency |
 | 3 | [topic-graph.ipynb](advanced-retrieval/topic-graph.ipynb) | **Broader evidence for broad questions**: the same question with `none` / `balanced` / `diverse`, side by side, scored and written up as answers. Built with the Foundry IQ skills plugin (**manual step in GitHub Copilot CLI**) |
 | 4 | [entity-graph.ipynb](advanced-retrieval/entity-graph.ipynb) | **Answers that join facts across documents**: plain RAG vs entity graph side by side; ontology design, graph-enabled Blob knowledge source with ingestion cache, ontology v1 → v2, GQL |
+| 5 | [agent-comparison.ipynb](advanced-retrieval/agent-comparison.ipynb) | **Using Foundry IQ with agents**: four identical Foundry agents over RAG, Retriever 1, topic graph, and entity graph tested across 4 question archetypes (4×4 heatmap), plus the single-agent production pattern. **Run notebooks 1–4 first** |
 
 > ### ⚠️ To do before you run this track
 > 1. **Run [prepare-dataset.ipynb](advanced-retrieval/prepare-dataset.ipynb) once.** Every other notebook in this track reads the `space-exploration` index it creates.
-> 2. **For [topic-graph.ipynb](advanced-retrieval/topic-graph.ipynb), install GitHub Copilot CLI and the Foundry IQ skills plugin first.** Step 3 of that notebook isn't a code cell: you build the topic graph by pasting two prompts into Copilot CLI and approving each plan. Step 4 (the comparison) only produces results after that. The notebook walks you through it with a checklist.
-> 3. **On WSL**, make sure `node`, `npm` and `az` are the *Linux* installs (`which node npm az` must not show `/mnt/c/...`) and install `libicu-dev`. Otherwise Copilot CLI or the plugin's Azure MCP server won't start. See [the guide](docs/foundry-iq-skills-guide.md#troubleshooting).
+> 2. **For [topic-graph.ipynb](advanced-retrieval/topic-graph.ipynb), install the Foundry IQ skills plugin in GitHub Copilot CLI:**
+>    ```text
+>    /plugin marketplace add microsoft/azure-skills
+>    /plugin install foundry-iq-skills@azure-skills
+>    ```
+>    Step 3 of that notebook prints the two prompts to paste into Copilot CLI.
 
-All four notebooks share one relationship-rich Wikipedia corpus on **space exploration**, so you can ask the *same* questions with plain search, Retriever 1, a topic graph and an entity graph and compare. It has many **themes** (Space Race, Apollo, space stations, Mars, telescopes, commercial spaceflight) for topic graphs, and many **relationships** (astronaut → mission → launch site → country) for entity graphs. After `prepare-dataset`, notebooks 2–4 can be run in any order.
+All five notebooks share one relationship-rich Wikipedia corpus on **space exploration**, anchored on four question archetypes — single facts (plain RAG), multi-part comparisons (Retriever 1), broad themes (topic graph), and multi-hop relationships (entity graph). After `prepare-dataset`, notebooks 2–4 can be run in any order; `agent-comparison` brings them all together behind Foundry agents.
 
 See also [docs/foundry-iq-skills-guide.md](docs/foundry-iq-skills-guide.md): how to use the Foundry IQ skills plugin, and what you can and can't do without it.
 
@@ -61,9 +66,9 @@ The tables below cover the **Getting started** and **Advanced retrieval** tracks
 | Search **Standard Knowledge Retrieval** plan | `microsoft-retriever-1` | Required for Microsoft Retriever 1 |
 | **Microsoft Foundry resource** (`services.ai.azure.com`) | All | LLM deployment (e.g. `gpt-5.4-mini`) and `text-embedding-3-large` |
 | Chat deployment for graphs (`gpt-5.6-luna` recommended) | `topic-graph`, `entity-graph` | Entity extraction, graph query planning, topic naming. Falls back to `LLM_DEPLOYMENT` |
-| **Microsoft Foundry project** | `agent-mcp-integration` | Agent integration |
+| **Microsoft Foundry project** | `agent-mcp-integration`, `agent-comparison` | Agent integration |
 | **Storage account**: general-purpose v2, **not** ADLS Gen2, with Blob and Table storage | `prepare-dataset`, `entity-graph` | Keyless (shared-key access can stay disabled). Blob **soft delete on** and **versioning off**: set once with `az storage account blob-service-properties update` (see `prepare-dataset`, Step 3) |
-| **GitHub Copilot CLI**, Git, Node.js, Python 3.12–3.14, Azure CLI, Windows x64 or Linux x64/ARM64 | `topic-graph` | Foundry IQ skills plugin; see the [guide](docs/foundry-iq-skills-guide.md). On WSL use the Linux Node.js and Azure CLI, plus `libicu-dev` |
+| **GitHub Copilot CLI** + Foundry IQ skills plugin | `topic-graph` | Install via `/plugin marketplace add microsoft/azure-skills` and `/plugin install foundry-iq-skills@azure-skills`; see [the guide](docs/foundry-iq-skills-guide.md) |
 
 ### Permissions and identity
 
@@ -74,7 +79,7 @@ The tables below cover the **Getting started** and **Advanced retrieval** tracks
 | Azure AI Search | Search Index Data Reader | You **and** the Foundry project managed identity | Query indexes and knowledge bases |
 | Foundry resource | Cognitive Services User | Azure AI Search managed identity | Embedding skill, vectorizers, knowledge base models, graph extraction |
 | Foundry resource | Cognitive Services OpenAI User | You | Local LLM calls in `entity-graph` (extraction demo) |
-| Foundry project | Foundry User, Foundry Project Manager | You | Agents and project connections (`agent-mcp-integration`) |
+| Foundry project | Foundry User, Foundry Project Manager | You | Agents and project connections (`agent-mcp-integration`, `agent-comparison`) |
 | Storage account | Storage Blob Data Contributor | You | Create containers and upload articles (`prepare-dataset`) |
 | Storage account | Storage Account Contributor | You | One-time soft delete / versioning settings (`prepare-dataset`, Step 3) |
 | Storage account | Storage Blob Data Contributor, Storage Table Data Contributor | Azure AI Search managed identity | Indexer reads blobs; entity graph reads blobs and writes its ingestion cache |

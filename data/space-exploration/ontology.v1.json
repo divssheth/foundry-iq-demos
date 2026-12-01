@@ -25,7 +25,7 @@
       "@type": "owl:ObjectProperty",
       "rdfs:domain": {"@id": "ex:Astronaut"},
       "rdfs:range": {"@id": "ex:Mission"},
-      "rdfs:comment": "The astronaut flew as a crew member on the mission."
+      "rdfs:comment": "The astronaut actually flew on the mission as a crew member. Do NOT use for backup, reserve or support crew, or for crew who were replaced or removed before launch."
     },
     {
       "@id": "ex:operatedBy",
